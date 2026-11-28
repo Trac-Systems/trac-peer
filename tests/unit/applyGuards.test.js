@@ -4,7 +4,7 @@ import path from 'path';
 import os from 'os';
 import fs from 'fs/promises';
 import PeerWallet from 'trac-wallet';
-import { safeEncodeApplyOperation } from 'trac-msb/src/utils/protobuf/operationHelpers.js';
+import { safeEncodeApplyOperation } from 'trac-msb/src/codecs/apply/applyOperationCodec.js';
 import { blake3 } from '@tracsystems/blake3'
 import { Peer, createConfig, ENV } from '../../src/index.js';
 import { createHash, createLegacyHash, createTxContentHash, acceptedTxContentHashes, isAcceptedTxContentHash, TX_CONTENT_HASH } from '../../src/utils/types.js';

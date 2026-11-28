@@ -1,14 +1,16 @@
 import b4a from 'b4a';
 import PeerWallet from 'trac-wallet';
 import ReadyResource from 'ready-resource';
-import PartialTransactionValidator from 'trac-msb/src/core/network/protocols/shared/validators/PartialTransactionValidator.js';
+import PartialTransactionValidator from 'trac-msb/src/core/network/protocols/validators/shared/validators/PartialTransactionValidator.js';
+import { safeDecodeApplyOperation } from 'trac-msb/src/codecs/apply/applyOperationCodec.js';
 import { normalizeTransactionOperation } from 'trac-msb/src/utils/normalizers.js';
+import { OperationType } from 'trac-msb/src/utils/constants.js';
 import { createReadRecovery } from './network/readRecovery.js';
 import { hypercoreStallfixStatus } from './utils/hypercoreStallfix.js';
 
 export const MSB_OPERATION_TYPE = Object.freeze({
-    BOOTSTRAP_DEPLOYMENT: 11,
-    TX: 12,
+    BOOTSTRAP_DEPLOYMENT: OperationType.BOOTSTRAP_DEPLOYMENT,
+    TX: OperationType.TX,
 });
 
 export class MsbClient extends ReadyResource {
@@ -63,19 +65,6 @@ export class MsbClient extends ReadyResource {
         catch {}
     }
 
-    #orchestratorCompatiblePayload(payload) {
-        if (!payload || typeof payload !== 'object') return payload;
-        if (payload.tro && payload.tro.tx) return payload;
-        const tx =
-            payload?.tro?.tx ??
-            payload?.txo?.tx ??
-            payload?.bdo?.tx ??
-            payload?.rao?.tx ??
-            null;
-        if (!tx) return payload;
-        return { ...payload, tro: { ...(payload.tro || {}), tx } };
-    }
-
     get addressPrefix() {
         return this.#msb.config.addressPrefix
     }
@@ -104,7 +93,7 @@ export class MsbClient extends ReadyResource {
 
     addressToPubKeyHex(address) {
         const decoded = PeerWallet.decodeBech32mSafe(address);
-        return b4a.toString(decoded, 'hex');
+        return decoded?.byteLength === 32 ? b4a.toString(decoded, 'hex') : null;
     }
 
     getSignedLength() {
@@ -220,13 +209,32 @@ export class MsbClient extends ReadyResource {
     }
 
     async broadcastTransaction(payload) {
-        const safePayload = this.#orchestratorCompatiblePayload(payload);
-        const ok = await this.#msb.network.validatorMessageOrchestrator.send(safePayload);
+        const ok = await this.#msb.network.validatorMessageOrchestrator.send(payload);
         return { message: ok ? 'Transaction broadcasted successfully.' : 'Transaction broadcast failed.', tx: null };
     }
 
     async broadcastBootstrapDeployment(payload) {
-        const safePayload = this.#orchestratorCompatiblePayload(payload);
-        return await this.#msb.network.validatorMessageOrchestrator.send(safePayload);
+        if (await this.#msb.network.validatorMessageOrchestrator.send(payload)) return true;
+        if (payload?.type !== OperationType.BOOTSTRAP_DEPLOYMENT || !payload.bdo) return false;
+        const { tx, bs, ic } = payload.bdo;
+        if (typeof tx !== 'string') return false;
+
+        // MSB can apply a deployment even when the validator's response proof fails verification.
+        const deadline = Date.now() + (this.#msb.config.messageValidatorResponseTimeout ?? 0);
+        do {
+            try {
+                const value = await this.#msb.state.getSigned(tx, { wait: false, update: false });
+                const op = safeDecodeApplyOperation(value);
+                if (op?.type === OperationType.BOOTSTRAP_DEPLOYMENT &&
+                    op.bdo?.tx?.toString('hex') === tx && op.bdo?.bs?.toString('hex') === bs &&
+                    op.bdo?.ic?.toString('hex') === ic && op.address?.toString('ascii') === payload.address) return true;
+            } catch (error) {
+                if (error?.code !== 'BLOCK_NOT_AVAILABLE') throw error;
+            }
+            const remaining = deadline - Date.now();
+            if (!(remaining > 0)) break;
+            await new Promise(resolve => setTimeout(resolve, Math.min(100, remaining)));
+        } while (Date.now() <= deadline);
+        return false;
     }
 }

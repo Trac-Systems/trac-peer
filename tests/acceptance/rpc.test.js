@@ -4,7 +4,7 @@ import os from "os";
 import fs from "fs/promises";
 import b4a from "b4a";
 import PeerWallet from "trac-wallet";
-import { safeEncodeApplyOperation } from "trac-msb/src/utils/protobuf/operationHelpers.js";
+import { safeEncodeApplyOperation } from "trac-msb/src/codecs/apply/applyOperationCodec.js";
 import { OperationType } from "trac-msb/src/utils/constants.js";
 
 import { createServer } from "../../rpc/create_server.js";

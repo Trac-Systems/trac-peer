@@ -1,6 +1,6 @@
 import { BaseCheck } from '../../base/check.js';
 import b4a from 'b4a';
-import { safeDecodeApplyOperation } from 'trac-msb/src/utils/protobuf/operationHelpers.js';
+import { decodeMsbTransaction } from '../../utils/msbTransaction.mjs';
 import { jsonStringify, safeClone, acceptedTxContentHashes } from '../../utils/types.js';
 
 export class TxOperation {
@@ -45,31 +45,13 @@ export class TxOperation {
         await this.#msbClient.waitForSignedLengthAtLeast(op.value.msbsl);
         // Fetch MSB apply-op at msbsl by tx key (op.key = tx hash)
         const msbTxEntry = await this.#msbClient.getSignedAtLength(op.key, op.value.msbsl);
-        // MSB entry shape/size guards (protect protobuf decode + keep apply bounded)
-        if (null === msbTxEntry || false === b4a.isBuffer(msbTxEntry.value)) return;
-        if (msbTxEntry.value.byteLength > this.#config.maxMsbApplyOperationBytes) return;
-        // Decode MSB operation and ensure it's a TX (type 12) with required fields
-        const decoded = safeDecodeApplyOperation(msbTxEntry.value);
-        if (null === decoded || decoded.txo === undefined) return;
-        if (decoded.type !== 12) return;
-        // Cross-check: tx hash matches op.key
-        if (null === decoded.txo.tx || decoded.txo.tx.toString('hex') !== op.key) return;
-        // Cross-check: MSB tx targets this subnet + this MSB network
-        const subnetBootstrapHex = (b4a.isBuffer(this.#config.bootstrap) ? this.#config.bootstrap.toString('hex') : `${this.#config.bootstrap}`).toLowerCase();
-        if (null === decoded.txo.bs || decoded.txo.bs.toString('hex') !== subnetBootstrapHex) return;
-        if (null === decoded.txo.mbs || decoded.txo.mbs.toString('hex') !== this.#msbClient.bootstrapHex) return;
+        const confirmed = decodeMsbTransaction(msbTxEntry, op.key, this.#config, this.#msbClient);
+        if (confirmed === null) return;
         // Cross-check: content hash matches the subnet dispatch payload (blake3)
         // UTF-8 digest; legacy digest still accepted so existing history replays unchanged (not in 'utf8-strict').
         const contentHashes = await acceptedTxContentHashes(jsonStringify(op.value.dispatch), this.#config.txContentHash);
-        if (null === decoded.txo.ch || !contentHashes.includes(decoded.txo.ch.toString('hex'))) return;
-        // Cross-check: requester identity matches ipk
-        const invokerAddress = decoded.address ? decoded.address.toString('ascii') : null;
-        const invokerPubKeyHex = invokerAddress ? this.#msbClient.addressToPubKeyHex(invokerAddress) : null;
-        if (null === invokerPubKeyHex || invokerPubKeyHex !== `${op.value.ipk}`.toLowerCase()) return;
-        // Cross-check: validator identity matches wp
-        const validatorAddress = decoded.txo.va ? decoded.txo.va.toString('ascii') : null;
-        const validatorPubKeyHex = validatorAddress ? this.#msbClient.addressToPubKeyHex(validatorAddress) : null;
-        if (null === validatorPubKeyHex || validatorPubKeyHex !== `${op.value.wp}`.toLowerCase()) return;
+        if (!contentHashes.includes(confirmed.contentHash)) return;
+        if (confirmed.ipk !== op.value.ipk.toLowerCase() || confirmed.wp !== op.value.wp.toLowerCase()) return;
         // Transactions enabled gate (default: enabled if missing)
         const enabled = await batch.get('txen');
         if (!(enabled === null || enabled.value === true)) return;

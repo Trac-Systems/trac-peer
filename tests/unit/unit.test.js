@@ -9,6 +9,7 @@ await import('./cliTx.test.js');
 await import('./operations.test.js');
 await import('./simFunds.test.js');
 await import('./msbTxValidation.test.js');
+await import('./transactionObserver.test.mjs');
 await import('./walletNetworkConfig.test.js');
 await import('./pearCompat.test.js');
 await import('./terminalRuntime.test.js');

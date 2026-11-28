@@ -1,7 +1,7 @@
 {
   "name": "trac-peer",
   "main": "src/index.js",
-  "version": "0.4.17",
+  "version": "0.5.0-beta.0",
   "type": "module",
   "pear": {
     "name": "trac-peer",
@@ -31,6 +31,7 @@
     "test:acceptance:node": "brittle-node -t 120000 tests/acceptance/acceptance.test.js",
     "test:acceptance:bare": "brittle-bare -t 120000 tests/acceptance/acceptance.test.js",
     "test:acceptance:all": "(npm run test:acceptance:node && npm run test:acceptance:bare) || exit 1",
+    "test:integration:msb-beta": "node --test tests/integration/msb-beta.test.mjs",
     "test:all": "npm run test:unit:all && npm run test:acceptance:all",
     "check:dependencies": "node scripts/check-hyperdht-bogon.cjs",
     "test:hyperdht-bogon": "node --test tests/hyperdht-bogon-check.test.cjs && node tests/hyperdht-lan-repro.cjs"
@@ -103,7 +104,7 @@
     "timers": "npm:bare-node-timers",
     "tls": "npm:bare-node-tls",
     "trac-crypto-api": "^0.1.5",
-    "trac-msb": "github:Trac-Systems/main_settlement_bus#a8fdbc9b3c55a9d33a1b7c6e8c300cfbd42bd7f6",
+    "trac-msb": "github:Trac-Systems/main_settlement_bus#5a0d2f08c8617b02a942d560e2f5c3fcfbb586f1",
     "trac-wallet": "^1.0.4",
     "url": "npm:bare-node-url",
     "util": "npm:bare-node-util",

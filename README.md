@@ -6,9 +6,16 @@ Release 1 (R1) must be used alongside Trac Network R1 releases to maintain contr
 
 Trac Peer is utilizing the [Pear Runtime and Holepunch](https://pears.com/).
 
-## HyperDHT LAN dependency check (0.4.17)
+## MSB beta compatibility
 
-Version 0.4.17 pins trac-msb 0.2.28 and requires bogon `^1.2.0` (the first release with `isReserved`). HyperDHT 6.29 or newer crashes with
+This test branch uses trac-peer `0.5.0-beta.0` with MSB `0.3.0-beta.4`. For the public beta testnet,
+use `--network=testnet --msb-channel=2222trac2network2msb2testnet2222` and the beta testnet's MSB bootstrap.
+Run `npm run test:integration:msb-beta` to exercise subnet deployment and settlement against a private MSB.
+See [BETA-REPORT.md](BETA-REPORT.md) for validation and rollout risks.
+
+## HyperDHT LAN dependency check
+
+Trac-peer requires bogon `^1.2.0` (the first release with `isReserved`). HyperDHT 6.29 or newer crashes with
 `isReserved is not a function` during relayed same-host or LAN connections if it resolves bogon 1.1.0. This affects
 plain peers too. `postinstall` checks every reachable HyperDHT copy, including nested ones, before applying the
 existing version-checked Hypercore stall fix. A dependency's lockfile or overrides do not constrain consumers.

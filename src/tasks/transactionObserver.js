@@ -1,5 +1,4 @@
-import b4a from 'b4a';
-import { safeDecodeApplyOperation } from 'trac-msb/src/utils/protobuf/operationHelpers.js';
+import { decodeMsbTransaction } from '../utils/msbTransaction.mjs';
 import Scheduler from '../utils/scheduler.js';
 
 const PROCESS_INTERVAL_MS = 50
@@ -47,22 +46,15 @@ class TransactionObserver {
                 console.log('Dropping TX', tx)
                 this.#txPool.delete(tx)
             } else {
-                const msbsl = this.#msbClient.getSignedLength()
-                const msbTx = await this.#msbClient.getSignedAtLength(tx, msbsl)
- 
-                if (b4a.isBuffer(msbTx?.value)) {
-                    const decoded = safeDecodeApplyOperation(msbTx.value)
-                    if (decoded?.type !== 12 || decoded?.txo === undefined) continue
-                    if (decoded?.txo?.tx?.toString('hex') !== tx) continue
-                    const invokerAddress = decoded?.address ? decoded.address.toString('ascii') : null
-                    const validatorAddress = decoded?.txo?.va ? decoded.txo.va.toString('ascii') : null
-                    const ipk = invokerAddress ? this.#msbClient.addressToPubKeyHex(invokerAddress) : null
-                    const wp = validatorAddress ? this.#msbClient.addressToPubKeyHex(validatorAddress) : null
-                    if (null === ipk || null === wp) continue
-                    if (entry?.prepared === undefined) continue
-                    const subnetTx = { msbsl, dispatch: entry.prepared.dispatch, ipk, wp }
-                    this.#txPool.delete(tx);
+                const msbsl = this.#msbClient.getSignedLength();
+                const msbTx = await this.#msbClient.getSignedAtLength(tx, msbsl);
+                const confirmed = decodeMsbTransaction(msbTx, tx, this.#config, this.#msbClient);
+                if (this.#isInterrupted) return;
+                if (confirmed && entry?.prepared !== undefined) {
+                    const { ipk, wp } = confirmed;
+                    const subnetTx = { msbsl, dispatch: entry.prepared.dispatch, ipk, wp };
                     await this.#base.append({ type: 'tx', key: tx, value: subnetTx })
+                    this.#txPool.delete(tx);
                 }
                 await this.#sleep(5);
             }
