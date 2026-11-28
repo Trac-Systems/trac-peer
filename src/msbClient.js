@@ -2,7 +2,6 @@ import b4a from 'b4a';
 import PeerWallet from 'trac-wallet';
 import ReadyResource from 'ready-resource';
 import PartialTransactionValidator from 'trac-msb/src/core/network/protocols/validators/shared/validators/PartialTransactionValidator.js';
-import { safeDecodeApplyOperation } from 'trac-msb/src/codecs/apply/applyOperationCodec.js';
 import { normalizeTransactionOperation } from 'trac-msb/src/utils/normalizers.js';
 import { OperationType } from 'trac-msb/src/utils/constants.js';
 import { createReadRecovery } from './network/readRecovery.js';
@@ -214,27 +213,6 @@ export class MsbClient extends ReadyResource {
     }
 
     async broadcastBootstrapDeployment(payload) {
-        if (await this.#msb.network.validatorMessageOrchestrator.send(payload)) return true;
-        if (payload?.type !== OperationType.BOOTSTRAP_DEPLOYMENT || !payload.bdo) return false;
-        const { tx, bs, ic } = payload.bdo;
-        if (typeof tx !== 'string') return false;
-
-        // MSB can apply a deployment even when the validator's response proof fails verification.
-        const deadline = Date.now() + (this.#msb.config.messageValidatorResponseTimeout ?? 0);
-        do {
-            try {
-                const value = await this.#msb.state.getSigned(tx, { wait: false, update: false });
-                const op = safeDecodeApplyOperation(value);
-                if (op?.type === OperationType.BOOTSTRAP_DEPLOYMENT &&
-                    op.bdo?.tx?.toString('hex') === tx && op.bdo?.bs?.toString('hex') === bs &&
-                    op.bdo?.ic?.toString('hex') === ic && op.address?.toString('ascii') === payload.address) return true;
-            } catch (error) {
-                if (error?.code !== 'BLOCK_NOT_AVAILABLE') throw error;
-            }
-            const remaining = deadline - Date.now();
-            if (!(remaining > 0)) break;
-            await new Promise(resolve => setTimeout(resolve, Math.min(100, remaining)));
-        } while (Date.now() <= deadline);
-        return false;
+        return await this.#msb.network.validatorMessageOrchestrator.send(payload) === true;
     }
 }

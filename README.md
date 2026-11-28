@@ -8,7 +8,7 @@ Trac Peer is utilizing the [Pear Runtime and Holepunch](https://pears.com/).
 
 ## MSB beta compatibility
 
-This test branch uses trac-peer `0.5.0-beta.0` with MSB `0.3.0-beta.4`. For the public beta testnet,
+This test branch uses trac-peer `0.5.0-beta.0` with MSB `0.3.0-beta.5`. For the public beta testnet,
 use `--network=testnet --msb-channel=2222trac2network2msb2testnet2222` and the beta testnet's MSB bootstrap.
 Run `npm run test:integration:msb-beta` to exercise subnet deployment and settlement against a private MSB.
 See [BETA-REPORT.md](BETA-REPORT.md) for validation and rollout risks.

@@ -4,7 +4,6 @@ import os from "os";
 import fs from "fs/promises";
 import b4a from "b4a";
 import PeerWallet from "trac-wallet";
-import { encodeApplyOperation } from "trac-msb/src/codecs/apply/applyOperationCodec.js";
 import { OperationType } from "trac-msb/src/utils/constants.js";
 
 import { Peer, Contract, Protocol, createConfig, ENV } from "../../src/index.js";
@@ -13,35 +12,17 @@ import Wallet from "../../src/wallet.js";
 import { createHash, jsonStringify } from "../../src/utils/types.js";
 import { mkdtempPortable, rmrfPortable } from "../helpers/tmpdir.js";
 
-test("MSB deployment falls back to the matching signed entry after an ambiguous send", async t => {
+test("MSB deployment reports the validator send result", async t => {
   const type = OperationType.BOOTSTRAP_DEPLOYMENT;
   const address = PeerWallet.encodeBech32mSafe("trac", b4a.alloc(32, 1));
   const bdo = { tx: "02".repeat(32), bs: "03".repeat(32), ic: "04".repeat(32) };
   const payload = { type, address, bdo };
-  const encode = (channel = bdo.ic) => encodeApplyOperation({
-    type, address: b4a.from(address, "ascii"),
-    bdo: { tx: b4a.from(bdo.tx, "hex"), bs: b4a.from(bdo.bs, "hex"), ic: b4a.from(channel, "hex") },
-  });
-  const client = (send, getSigned, timeout = 0) => new MsbClient({
-    config: { messageValidatorResponseTimeout: timeout },
-    state: { getSigned },
-    network: { validatorMessageOrchestrator: { send } },
-  });
-  let attempts = 0;
-  const fallback = client(async outgoing => {
+  const client = (send) => new MsbClient({ config: {}, state: {}, network: { validatorMessageOrchestrator: { send } } });
+  t.is(await client(async outgoing => {
     t.is(outgoing, payload, "sends the canonical deployment without a transfer payload");
-    return false;
-  }, async (key, options) => {
-    t.is(key, bdo.tx);
-    t.alike(options, { wait: false, update: false });
-    if (++attempts === 1) throw Object.assign(new Error("Block is replicating"), { code: "BLOCK_NOT_AVAILABLE" });
-    return encode();
-  }, 1_000);
-
-  t.is(await fallback.broadcastBootstrapDeployment(payload), true);
-  t.is(await client(async () => false, async () => null).broadcastBootstrapDeployment(payload), false);
-  t.is(await client(async () => false, async () => encode("05".repeat(32))).broadcastBootstrapDeployment(payload), false);
-  t.is(await client(async () => true, async () => t.fail("unnecessary signed read")).broadcastBootstrapDeployment(payload), true);
+    return true;
+  }).broadcastBootstrapDeployment(payload), true);
+  t.is(await client(async () => false).broadcastBootstrapDeployment(payload), false);
 });
 
 class JsonProtocol extends Protocol {

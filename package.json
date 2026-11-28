@@ -104,7 +104,7 @@
     "timers": "npm:bare-node-timers",
     "tls": "npm:bare-node-tls",
     "trac-crypto-api": "^0.1.5",
-    "trac-msb": "github:Trac-Systems/main_settlement_bus#5a0d2f08c8617b02a942d560e2f5c3fcfbb586f1",
+    "trac-msb": "github:Trac-Systems/main_settlement_bus#5e4539cb2139bd1ab735192d77e09513a08ffe85",
     "trac-wallet": "^1.0.4",
     "url": "npm:bare-node-url",
     "util": "npm:bare-node-util",
