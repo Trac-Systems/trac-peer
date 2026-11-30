@@ -8,16 +8,10 @@ Trac Peer is utilizing the [Pear Runtime and Holepunch](https://pears.com/).
 
 ## MSB beta compatibility
 
-This test branch uses trac-peer `0.5.0-beta.1` with MSB `0.3.0-beta.6`, built on 0.4.18. For the public beta testnet,
+This test branch uses trac-peer `0.6.0-beta.0` with MSB `0.3.0-beta.6`, built on trac-peer 0.5.0. For the public beta testnet,
 use `--network=testnet --msb-channel=2222trac2network2msb2testnet2222` and the beta testnet's MSB bootstrap.
 Run `npm run test:integration:msb-beta` to exercise subnet deployment and settlement against a private MSB.
 See [BETA-REPORT.md](BETA-REPORT.md) for validation and rollout risks.
-
-## Upgrading from 0.4.17 to 0.4.18
-
-Use the same store and network configuration when upgrading. Trac Peer reads existing `keypair.json` files from
-0.4.17 in place. New wallet files can also be read by 0.4.17. When using the exported `Wallet` class directly,
-await `wallet.importFromFile(...)` before using the imported keys.
 
 ## HyperDHT LAN dependency check (0.4.17)
 
