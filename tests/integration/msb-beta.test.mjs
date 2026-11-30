@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
-import PeerWallet from 'trac-wallet';
+import { PeerWallet } from '../../src/wallet.js';
 import MainSettlementBus from 'trac-msb/src/index.js';
 import { Config as MsbConfig } from 'trac-msb/src/config/config.js';
 import { createConfig as createMsbConfig, ENV as MSB_ENV } from 'trac-msb/src/config/env.js';

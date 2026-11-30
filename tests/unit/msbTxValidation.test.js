@@ -3,7 +3,6 @@ import path from "path";
 import os from "os";
 import fs from "fs/promises";
 import b4a from "b4a";
-import PeerWallet from "trac-wallet";
 import { OperationType } from "trac-msb/src/utils/constants.js";
 
 import { Peer, Contract, Protocol, createConfig, ENV } from "../../src/index.js";
@@ -14,7 +13,7 @@ import { mkdtempPortable, rmrfPortable } from "../helpers/tmpdir.js";
 
 test("MSB deployment reports the validator send result", async t => {
   const type = OperationType.BOOTSTRAP_DEPLOYMENT;
-  const address = PeerWallet.encodeBech32mSafe("trac", b4a.alloc(32, 1));
+  const address = Wallet.encodeBech32mSafe("trac", b4a.alloc(32, 1));
   const bdo = { tx: "02".repeat(32), bs: "03".repeat(32), ic: "04".repeat(32) };
   const payload = { type, address, bdo };
   const client = (send) => new MsbClient({ config: {}, state: {}, network: { validatorMessageOrchestrator: { send } } });
@@ -78,7 +77,7 @@ function makeMsbStub({
   get = async (_key) => null,
 } = {}) {
   const bootstrap = b4a.alloc(32).fill(7);
-  const dummyAddress = PeerWallet.encodeBech32mSafe("trac", b4a.alloc(32).fill(2));
+  const dummyAddress = Wallet.encodeBech32mSafe("trac", b4a.alloc(32).fill(2));
   const addressLength = dummyAddress.length;
   const fee = b4a.alloc(16);
   fee[15] = 1;
@@ -157,7 +156,7 @@ test("msb preflight: sim fails when requester has insufficient fee balance", asy
     getRegisteredBootstrapEntry: async () => {
       // minimal non-null value; subsequent state.get(txHash) will fail with a clearer message if used,
       // but we won't reach it because balance check fails first.
-      return b4a.alloc(32 + PeerWallet.encodeBech32mSafe("trac", b4a.alloc(32).fill(2)).length);
+      return b4a.alloc(32 + Wallet.encodeBech32mSafe("trac", b4a.alloc(32).fill(2)).length);
     },
     getNodeEntryUnsigned: async () => ({ balance: b4a.alloc(16) }),
     getNodeEntry: async () => ({ balance: b4a.alloc(16) }),
@@ -271,7 +270,7 @@ test("msb preflight: sim fails on MSB-level signature validation (direct protoco
     await peer.ready();
     const obj = { type: "catch", value: {} };
     const command_hash = await createHash(jsonStringify(obj));
-    const nonce = PeerWallet.generateNonce().toString("hex");
+    const nonce = Wallet.generateNonce().toString("hex");
     const txvHex = await peer.msbClient.getTxvHex();
     const msbBootstrapHex = peer.msbClient.bootstrapHex;
     const subnetBootstrapHex = b4a.isBuffer(peer.config.bootstrap)

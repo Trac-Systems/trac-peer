@@ -2,14 +2,13 @@ import b4a from "b4a";
 import path from "path";
 import fs from "fs";
 import process from "process";
-import PeerWallet from "trac-wallet";
 import { Peer, Wallet, createConfig as createPeerConfig, ENV as PEER_ENV } from "../src/index.js";
+import { PeerWallet } from "../src/wallet.js";
 import { MainSettlementBus } from "trac-msb/src/index.js";
 import { createConfig as createMsbConfig, ENV as MSB_ENV } from "trac-msb/src/config/env.js"
 import { startRpcServer } from "../rpc/rpc_server.js";
 import { DEFAULT_RPC_HOST, DEFAULT_RPC_PORT, DEFAULT_MAX_BODY_BYTES } from "../rpc/constants.js";
 import { Terminal } from "../src/terminal/index.js";
-import { ensureTextCodecs } from "../src/textCodec.js";
 import TuxemonProtocol from "../dev/tuxemonProtocol.js";
 import TuxemonContract from "../dev/tuxemonContract.js";
 
@@ -56,18 +55,16 @@ const ensureTrailingSlash = (value) => (value.endsWith("/") ? value : `${value}/
 
 const loadOrCreateWallet = async (keyPairPath, walletOptions) => {
   fs.mkdirSync(path.dirname(keyPairPath), { recursive: true });
-  await ensureTextCodecs();
   const wallet = new PeerWallet(walletOptions);
   await wallet.ready;
   if (fs.existsSync(keyPairPath)) {
-    wallet.importFromFile(keyPairPath, b4a.alloc(0));
+    await wallet.importFromFile(keyPairPath);
     return wallet;
   }
   if (!wallet.secretKey) {
     await wallet.generateKeyPair(null, walletOptions?.derivationPath ?? null);
-    await wallet.ready;
   }
-  wallet.exportToFile(keyPairPath, b4a.alloc(0));
+  wallet.exportToFile(keyPairPath, null, { overwrite: false });
   return wallet;
 };
 
