@@ -6,6 +6,12 @@ Release 1 (R1) must be used alongside Trac Network R1 releases to maintain contr
 
 Trac Peer is utilizing the [Pear Runtime and Holepunch](https://pears.com/).
 
+## Upgrading from 0.4.17 to 0.4.18
+
+Use the same store and network configuration when upgrading. Trac Peer reads existing `keypair.json` files from
+0.4.17 in place. New wallet files can also be read by 0.4.17. When using the exported `Wallet` class directly,
+await `wallet.importFromFile(...)` before using the imported keys.
+
 ## HyperDHT LAN dependency check (0.4.17)
 
 The project pins trac-msb 0.2.30 and requires bogon `^1.2.0` (the first release with `isReserved`). HyperDHT 6.29 or newer crashes with

@@ -1,10 +1,10 @@
 import b4a from 'b4a';
-import PeerWallet from 'trac-wallet';
 import ReadyResource from 'ready-resource';
 import PartialTransactionValidator from 'trac-msb/src/core/network/protocols/shared/validators/PartialTransactionValidator.js';
 import { normalizeTransactionOperation } from 'trac-msb/src/utils/normalizers.js';
 import { createReadRecovery } from './network/readRecovery.js';
 import { hypercoreStallfixStatus } from './utils/hypercoreStallfix.js';
+import Wallet from './wallet.js';
 
 export const MSB_OPERATION_TYPE = Object.freeze({
     BOOTSTRAP_DEPLOYMENT: 11,
@@ -99,11 +99,11 @@ export class MsbClient extends ReadyResource {
     }
 
     pubKeyHexToAddress(pubKeyHex) {
-        return PeerWallet.encodeBech32mSafe(this.addressPrefix, b4a.from(pubKeyHex, 'hex'));
+        return Wallet.encodeBech32mSafe(this.addressPrefix, b4a.from(pubKeyHex, 'hex'));
     }
 
     addressToPubKeyHex(address) {
-        const decoded = PeerWallet.decodeBech32mSafe(address);
+        const decoded = Wallet.decodeBech32mSafe(address);
         return b4a.toString(decoded, 'hex');
     }
 
