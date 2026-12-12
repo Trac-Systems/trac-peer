@@ -19,7 +19,7 @@
     "./src/*": "./src/*"
   },
   "scripts": {
-    "postinstall": "node scripts/check-hyperdht-bogon.cjs && node scripts/hypercore-stallfix/apply.mjs",
+    "postinstall": "node scripts/check-hyperdht-bogon.cjs && node scripts/hypercore-stallfix/apply.mjs && node scripts/core-coupler-fix/apply.mjs",
     "peer:run": "node scripts/run-peer.mjs",
     "peer:run-rpc": "node scripts/run-peer.mjs --rpc",
     "peer:smoke": "node scripts/smoke-msb-sync.mjs",
@@ -27,7 +27,7 @@
     "peer:pear-rpc": "node scripts/pear-runner.mjs --rpc",
     "test:unit:node": "brittle-node -t 60000 tests/unit/unit.test.js",
     "test:unit:bare": "brittle-bare -t 60000 tests/unit/unit.test.js",
-    "test:unit:all": "(npm run test:hyperdht-bogon && npm run test:unit:node && npm run test:unit:bare) || exit 1",
+    "test:unit:all": "(npm run test:hyperdht-bogon && npm run test:core-coupler-fix && npm run test:unit:node && npm run test:unit:bare) || exit 1",
     "test:acceptance:node": "brittle-node -t 120000 tests/acceptance/acceptance.test.js",
     "test:acceptance:bare": "brittle-bare -t 120000 tests/acceptance/acceptance.test.js",
     "test:acceptance:all": "(npm run test:acceptance:node && npm run test:acceptance:bare) || exit 1",
@@ -35,6 +35,7 @@
     "test:integration:msb-hypercore-stallfix": "node --test tests/integration/msb-hypercore-stallfix.test.mjs",
     "test:all": "npm run test:unit:all && npm run test:acceptance:all && npm run test:integration:msb-hypercore-stallfix",
     "check:dependencies": "node scripts/check-hyperdht-bogon.cjs",
+    "test:core-coupler-fix": "node --expose-gc --test tests/core-coupler-fix.test.mjs",
     "test:hyperdht-bogon": "node --test tests/hyperdht-bogon-check.test.cjs && node tests/hyperdht-lan-repro.cjs"
   },
   "dependencies": {
