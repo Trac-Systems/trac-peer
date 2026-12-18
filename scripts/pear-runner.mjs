@@ -118,10 +118,17 @@ const runLegacy = () => {
   });
 };
 
+// Bare 1.37-1.39 (the Bare inside bare-sidecar 0.5.16-0.5.18, which pear-runtime starts) end the
+// process while async WebAssembly work is pending, which silently stops the MSB beta VDF solver and
+// verifier. Bare 1.40 does not. Start the peer on the bare-runtime binary instead of pear-runtime's sidecar.
 const runModule = async () => {
-  const imported = await import("pear-runtime");
-  const PearRuntime = imported.default ?? imported;
-  const worker = PearRuntime.run(entrypoint, appArgs);
+  const { createRequire } = await import("node:module");
+  const bin = createRequire(import.meta.url)("bare-runtime")();
+  const worker = spawn(bin, [entrypoint, ...appArgs], {
+    cwd: projectDirectory,
+    env: process.env,
+    stdio: ["pipe", "pipe", "pipe"],
+  });
 
   const onWorkerStdinError = (error) => {
     if (error?.code === "EPIPE" || error?.code === "ERR_STREAM_DESTROYED") return;
@@ -142,18 +149,15 @@ const runModule = async () => {
 
   worker.once("close", unpipe);
   supervise(worker, {
-    stop: () => {
-      if (!worker.destroyed) worker.destroy();
+    stop: (signal = "SIGTERM") => {
+      try {
+        worker.kill(signal);
+      } catch (_e) {}
     },
     forceStop: () => {
-      // Sidecar only exposes graceful destroy; use its child handle as a guarded fallback.
       try {
-        if (typeof worker._process?.kill === "function") {
-          worker._process.kill("SIGKILL");
-          return;
-        }
+        worker.kill("SIGKILL");
       } catch (_e) {}
-      if (!worker.destroyed) worker.destroy();
     },
   });
 };
