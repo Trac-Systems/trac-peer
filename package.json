@@ -108,7 +108,7 @@
     "timers": "npm:bare-node-timers",
     "tls": "npm:bare-node-tls",
     "trac-crypto-api": "0.1.8",
-    "trac-msb": "0.3.0-beta.8",
+    "trac-msb": "0.3.0-beta.9",
     "trac-wallet": "2.1.3",
     "url": "npm:bare-node-url",
     "util": "npm:bare-node-util",
