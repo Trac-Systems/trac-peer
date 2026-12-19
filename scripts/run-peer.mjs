@@ -84,6 +84,10 @@ const readHexFile = (filePath, byteLength) => {
 };
 
 const args = toArgMap(argv);
+// --home-router: opt-in home router mode for both the MSB and the subnet swarm of this node (TRAC_HOME_ROUTER=1 in the
+// environment does the same without a flag). Off by default.
+const homeRouterArg = args["home-router"];
+const homeRouter = homeRouterArg === true || ["1", "true", "yes", "on"].includes(String(homeRouterArg ?? "").trim().toLowerCase());
 const selectedEnvironment = resolveEnvironment(
   (args["network"] && String(args["network"]).trim().toLowerCase()) ||
   (process.env.NETWORK && String(process.env.NETWORK).trim().toLowerCase()) ||
@@ -212,6 +216,7 @@ const msbConfig = createMsbConfig(selectedEnvironment.msb, {
   channel: msbChannel,
   storeName: effectiveMsbStoreName,
   storesDirectory: msbStoresDirectory,
+  ...(homeRouter ? { homeRouter: true } : {}),
 });
 const walletOptions = {
   networkPrefix: msbConfig.addressPrefix,
@@ -227,6 +232,7 @@ const peerConfig = createPeerConfig(selectedEnvironment.peer, {
   channel: subnetChannel,
   enableInteractiveMode: rpcEnabled ? false : true,
   apiTxExposed: apiTxExposedEffective,
+  ...(homeRouter ? { homeRouter: true } : {}),
 });
 
 await ensureKeypairFile(peerConfig.keyPairPath, walletOptions);
