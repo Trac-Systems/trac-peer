@@ -4,6 +4,15 @@ import { TX_CONTENT_HASH } from "../utils/types.js";
 
 const DEFAULT_MAX_MSB_SIGNED_LENGTH_FUTURE_DELTA = 1_000_000;
 
+// Opt-in profile for nodes behind home routers with small connection tables. Off by default: Hyperswarm's own defaults
+// apply unchanged. On: no random-port NAT punching (it sends up to 1,750 probes or opens up to 256 sockets per attempt),
+// the first punch waits one interval, and fewer peers and parallel connection attempts.
+export const HOME_ROUTER_SWARM = Object.freeze({ maxPeers: 32, maxParallel: 3, randomPunchInterval: Infinity, deferRandomPunch: true });
+
+export function swarmOptions(config) {
+    return config?.homeRouter === true ? { ...HOME_ROUTER_SWARM } : {};
+}
+
 export class Config {
     #options;
 
@@ -79,6 +88,12 @@ export class Config {
             throw new Error("Peer: subnetReconnectTimeout must be a non-negative safe integer.");
         }
         this.subnetReconnectTimeout = subnetReconnectTimeout;
+
+        const homeRouter = this.#select("homeRouter", options, defaults) ?? false;
+        if (typeof homeRouter !== "boolean") {
+            throw new Error("Peer: homeRouter must be a boolean.");
+        }
+        this.homeRouter = homeRouter;
 
         const maxMsbApplyOperationBytes = this.#select("maxMsbApplyOperationBytes", options, defaults);
         if (!Number.isSafeInteger(maxMsbApplyOperationBytes)) {
