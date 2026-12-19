@@ -1,7 +1,7 @@
 {
   "name": "trac-peer",
   "main": "src/index.js",
-  "version": "0.4.17",
+  "version": "0.4.18",
   "type": "module",
   "pear": {
     "name": "trac-peer",
@@ -106,6 +106,7 @@
     "trac-crypto-api": "^0.1.5",
     "trac-msb": "github:Trac-Systems/main_settlement_bus#a8fdbc9b3c55a9d33a1b7c6e8c300cfbd42bd7f6",
     "trac-wallet": "^1.0.4",
+    "udx-native": "1.22.3",
     "url": "npm:bare-node-url",
     "util": "npm:bare-node-util",
     "worker_threads": "npm:bare-node-worker-threads",

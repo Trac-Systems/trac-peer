@@ -48,7 +48,9 @@ jobs:
       - name: Publish to npm
         run: |
           # npm refuses a prerelease without a dist-tag; betas go to "beta", releases stay "latest".
+          # The 0.4.x maintenance line must never become "latest" (that is 0.5.x): it publishes under "legacy".
           case "$(node -p "require('./package.json').version")" in
+            0.4.*) npm publish --public --tag legacy ;;
             *-*) npm publish --public --tag beta ;;
             *) npm publish --public ;;
           esac

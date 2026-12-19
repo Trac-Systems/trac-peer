@@ -4,6 +4,7 @@ import fs from "fs";
 import process from "process";
 import PeerWallet from "trac-wallet";
 import { Peer, Wallet, createConfig as createPeerConfig, ENV as PEER_ENV } from "../src/index.js";
+import { HOME_ROUTER_SWARM, homeRouterFromEnv } from "../src/config/config.js";
 import { MainSettlementBus } from "trac-msb/src/index.js";
 import { createConfig as createMsbConfig, ENV as MSB_ENV } from "trac-msb/src/config/env.js"
 import { startRpcServer } from "../rpc/rpc_server.js";
@@ -210,11 +211,27 @@ if (subnetBootstrap) {
   }
 }
 
-const msbConfig = createMsbConfig(selectedEnvironment.msb, {
+// --home-router: opt-in home router mode for this node (TRAC_HOME_ROUTER=1 in the environment does the same, no code
+// change needed). Default: off.
+const homeRouterArg = args["home-router"];
+const homeRouter = homeRouterArg === true || ["1", "true", "yes", "on"].includes(String(homeRouterArg ?? "").trim().toLowerCase()) ||
+  homeRouterFromEnv();
+
+const msbBaseOptions = {
   bootstrap: msbBootstrap,
   channel: msbChannel,
   storeName: effectiveMsbStoreName,
   storesDirectory: msbStoresDirectory,
+};
+// trac-msb 0.2.28 (the 0.4.x line) takes lower connection limits but has no punching switch; MSB 0.2.34+ (with
+// trac-peer 0.5.4+) applies the full profile to its own swarm.
+const msbDefaults = homeRouter ? createMsbConfig(selectedEnvironment.msb, msbBaseOptions) : null;
+const msbConfig = createMsbConfig(selectedEnvironment.msb, {
+  ...msbBaseOptions,
+  ...(homeRouter ? {
+    maxPeers: Math.min(msbDefaults.maxPeers ?? 32, HOME_ROUTER_SWARM.maxPeers),
+    maxParallel: Math.min(msbDefaults.maxParallel ?? 3, HOME_ROUTER_SWARM.maxParallel),
+  } : {}),
 });
 const walletOptions = {
   networkPrefix: msbConfig.addressPrefix,
@@ -230,6 +247,7 @@ const peerConfig = createPeerConfig(selectedEnvironment.peer, {
   channel: subnetChannel,
   enableInteractiveMode: rpcEnabled ? false : true,
   apiTxExposed: apiTxExposedEffective,
+  ...(homeRouter ? { homeRouter: true } : {}),
 });
 
 await ensureKeypairFile(peerConfig.keyPairPath, walletOptions);
