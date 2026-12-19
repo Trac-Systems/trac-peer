@@ -32,11 +32,13 @@ test("the swarm accepts the home router options without a network", async (t) =>
 
 test("TRAC_HOME_ROUTER turns home router mode on without code changes; an explicit option wins", (t) => {
   const saved = process.env.TRAC_HOME_ROUTER;
+  // Bare's environment refuses to delete a variable that is not set, so only delete one that exists.
+  const unset = () => { if ("TRAC_HOME_ROUTER" in process.env) delete process.env.TRAC_HOME_ROUTER; };
   t.teardown(() => {
-    if (saved === undefined) delete process.env.TRAC_HOME_ROUTER;
+    if (saved === undefined) unset();
     else process.env.TRAC_HOME_ROUTER = saved;
   });
-  delete process.env.TRAC_HOME_ROUTER;
+  unset();
   t.is(createConfig(ENV.DEVELOPMENT, base).homeRouter, false, "unset = off");
 
   process.env.TRAC_HOME_ROUTER = "1";
