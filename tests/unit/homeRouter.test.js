@@ -1,0 +1,30 @@
+import test from "brittle";
+import Hyperswarm from "hyperswarm";
+
+import { createConfig, ENV } from "../../src/index.js";
+import { HOME_ROUTER_SWARM, swarmOptions } from "../../src/config/config.js";
+
+const base = { storesDirectory: "stores/", storeName: "home-router-test" };
+
+test("home router mode is off by default and adds no swarm options", (t) => {
+  for (const options of [base, { ...base, homeRouter: false }]) {
+    const config = createConfig(ENV.DEVELOPMENT, options);
+    t.is(config.homeRouter, false);
+    t.alike(swarmOptions(config), {});
+  }
+});
+
+test("home router mode stops random-port punching and lowers parallel attempts", (t) => {
+  const config = createConfig(ENV.DEVELOPMENT, { ...base, homeRouter: true });
+  t.is(config.homeRouter, true);
+  t.alike(swarmOptions(config), { maxPeers: 32, maxParallel: 3, randomPunchInterval: Infinity, deferRandomPunch: true });
+  t.ok(Object.isFrozen(HOME_ROUTER_SWARM));
+  t.exception(() => createConfig(ENV.DEVELOPMENT, { ...base, homeRouter: "yes" }), /homeRouter must be a boolean/);
+});
+
+test("the swarm accepts the home router options without a network", async (t) => {
+  const swarm = new Hyperswarm({ bootstrap: [], ...swarmOptions({ homeRouter: true }) });
+  t.is(swarm.maxPeers, 32);
+  t.is(swarm.maxParallel, 3);
+  await swarm.destroy();
+});
