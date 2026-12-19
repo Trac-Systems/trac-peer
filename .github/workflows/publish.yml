@@ -45,4 +45,10 @@ jobs:
           registry-url: 'https://registry.npmjs.org/'
           cache: 'npm'
       - run: npm ci
-      - run: npm publish --public
+      - name: Publish to npm
+        run: |
+          # npm refuses a prerelease without a dist-tag; betas go to "beta", releases stay "latest".
+          case "$(node -p "require('./package.json').version")" in
+            *-*) npm publish --public --tag beta ;;
+            *) npm publish --public ;;
+          esac
