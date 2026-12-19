@@ -121,6 +121,18 @@ npm run peer:run -- \
   --subnet-bootstrap <subnet-bootstrap-hex32>
 ```
 
+### Home router mode (opt-in)
+
+For nodes on home internet connections whose small routers drop DNS and web traffic while the node connects to many
+peers. Off by default; off keeps every network setting unchanged. On, both the subnet swarm and the MSB swarm keep at
+most 32 peers and 3 parallel connection attempts and skip random-port NAT punching. Turn it on in any of three ways:
+
+- environment: `TRAC_HOME_ROUTER=1` (accepts 1/0, true/false, yes/no, on/off) for this node or any app that embeds
+  trac-peer and trac-msb (both read it);
+- runner flag: `npm run peer:run -- --home-router` (sets it for the MSB and the subnet swarm);
+- code: `createConfig(environment, { homeRouter: true })` in trac-peer and in trac-msb. An explicit `homeRouter` option
+  wins over the environment.
+
 ## RPC API (HTTP)
 
 You can start an HTTP API alongside the interactive peer.
