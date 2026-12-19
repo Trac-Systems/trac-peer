@@ -1,7 +1,7 @@
 {
   "name": "trac-peer",
   "main": "src/index.js",
-  "version": "0.5.2",
+  "version": "0.5.3",
   "type": "module",
   "pear": {
     "name": "trac-peer",
